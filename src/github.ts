@@ -141,6 +141,11 @@ export async function fetchCurrentUser() {
   return json;
 }
 
+// defaults to the token user's fork, assuming it kept the target repo's name
+export async function fetchGiteaFork() {
+  return process.env.INPUT_GITEA_FORK || `${(await fetchCurrentUser()).login}/${TARGET_REPO.split('/')[1]}`;
+}
+
 export const backportSkipLabels = ['backport/done', 'backport/manual'];
 
 // returns a list of PRs that are merged and have the backport label for the current Gitea version
@@ -352,7 +357,7 @@ export async function backportPrExists(pr: {number: number}, giteaMajorMinorVers
   // also check if a branch that looks like the backport branch (getPrBranchName) exists
   const branchName = getPrBranchName(pr.number, giteaMajorMinorVersion);
   const response = await fetchWithRetry(
-    `${GITHUB_API}/repos/${process.env.INPUT_GITEA_FORK}/branches/${branchName}`,
+    `${GITHUB_API}/repos/${await fetchGiteaFork()}/branches/${branchName}`,
     `GitHub backport branch ${branchName}`,
     {method: 'HEAD'},
   );
@@ -502,7 +507,7 @@ export async function createBackportPr(originalPr: PullRequest, giteaVersion: Gi
       method: 'POST',
       body: JSON.stringify({
         title: `${originalPr.title} (#${originalPr.number})`,
-        head: `${process.env.INPUT_GITEA_FORK!.split('/')[0]}:${getPrBranchName(originalPr.number, giteaVersion.majorMinorVersion)}`,
+        head: `${(await fetchGiteaFork()).split('/')[0]}:${getPrBranchName(originalPr.number, giteaVersion.majorMinorVersion)}`,
         base: `release/v${giteaVersion.majorMinorVersion}`,
         body: prDescription,
         maintainer_can_modify: true,

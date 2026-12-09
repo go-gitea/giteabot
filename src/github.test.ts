@@ -1,12 +1,22 @@
 import {
   backportPrExists,
   fetchCandidates,
+  fetchGiteaFork,
   fetchPr,
   fetchPrFileNames,
   getPrReviewers,
   hasCommentsSince,
   needsUpdate,
 } from './github.ts';
+
+test('fetchGiteaFork() defaults to the token user\'s fork', async () => {
+  vi.stubEnv('INPUT_GITEA_FORK', '');
+  onTestFinished(() => {
+    vi.unstubAllEnvs();
+  });
+  vi.stubGlobal('fetch', () => Promise.resolve(Response.json({login: 'GiteaBot'})));
+  expect(await fetchGiteaFork()).toBe('GiteaBot/gitea');
+});
 
 test('fetchCandidates() retries GitHub search failures', async () => {
   const fetchMock = vi.fn()

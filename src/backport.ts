@@ -10,6 +10,7 @@ import {
   deleteBranch,
   fetchCandidates,
   fetchCurrentUser,
+  fetchGiteaFork,
   fetchPr,
   fetchTargeting,
   removeLabel,
@@ -72,7 +73,7 @@ async function parseCandidate(candidate: {number: number}, giteaVersion: GiteaVe
   const originalPr = await fetchPr(candidate.number);
   if (!gitRepoCloned) {
     const user = await fetchCurrentUser();
-    await initializeGitRepo(user.login, user.email);
+    await initializeGitRepo(await fetchGiteaFork(), user.login, user.email);
     gitRepoCloned = true;
   }
   console.info(`Cherry-picking #${originalPr.number}`);

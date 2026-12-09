@@ -18,10 +18,8 @@ try {
   process.exit(1);
 }
 
-const requiredInputs = ['github_token', ...(enabledChecks.has('backport') ? ['gitea_fork'] : [])];
-const missingInputs = requiredInputs.filter((name) => !process.env[`INPUT_${name.toUpperCase()}`]);
-if (missingInputs.length > 0) {
-  console.error(`Missing required inputs: ${missingInputs.join(', ')}`);
+if (!process.env.INPUT_GITHUB_TOKEN) {
+  console.error('Missing required input: github_token');
   process.exit(1);
 }
 

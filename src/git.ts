@@ -17,10 +17,10 @@ async function git(args: string[], cwd = repoDir) {
   return stdout.trim();
 }
 
-export async function initializeGitRepo(user: string, email: string | null) {
+export async function initializeGitRepo(fork: string, user: string, email: string | null) {
   repoDir = await mkdtemp(join(tmpdir(), 'giteabot-'));
   // a token in the URL breaks pushes with newer curl, see https://github.com/curl/curl/issues/23446
-  await git(['clone', '-c', 'credential.helper=!f() { echo username=x-access-token; echo password=$INPUT_GITHUB_TOKEN; }; f', `https://github.com/${process.env.INPUT_GITEA_FORK}.git`, '.']);
+  await git(['clone', '-c', 'credential.helper=!f() { echo username=x-access-token; echo password=$INPUT_GITHUB_TOKEN; }; f', `https://github.com/${fork}.git`, '.']);
   await git(['remote', 'add', 'upstream', TARGET_REPO_GIT]);
 
   // set the user name and email

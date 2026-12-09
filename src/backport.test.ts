@@ -1,4 +1,21 @@
-import {deleteBackportBranch, setBackportConflictFreeLabels} from './backport.ts';
+import {createBackports, deleteBackportBranch, setBackportConflictFreeLabels} from './backport.ts';
+
+test('createBackports() with a PR checks only its labeled versions without searching candidates', async () => {
+  const requests: string[] = [];
+  vi.stubGlobal('fetch', (url: string, {method}: {method?: string}) => {
+    const {pathname, searchParams} = new URL(url);
+    requests.push(`${method ?? 'GET'} ${pathname} ${searchParams.get('q') ?? ''}`.trim());
+    if (pathname.endsWith('/milestones')) return Promise.resolve(Response.json([{title: '28.x', number: 1}, {title: '29.0.0', number: 2}]));
+    return Promise.resolve(Response.json({total_count: 1, items: []}));
+  });
+  await createBackports({number: 1, labels: [{name: 'backport/v28'}]});
+  await createBackports({number: 2, labels: [{name: 'backport/v28'}, {name: 'backport/done'}]});
+  expect(requests).toEqual([
+    'GET /repos/go-gitea/gitea/milestones',
+    'HEAD /repos/go-gitea/gitea/branches/release/v28',
+    'GET /search/issues is:pr repo:go-gitea/gitea base:release/v28 1 in:title',
+  ]);
+});
 
 test('setBackportConflictFreeLabels() skips PRs without a backport/v* label and removes their stale label', async () => {
   const requests: string[] = [];

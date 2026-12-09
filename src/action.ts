@@ -18,10 +18,8 @@ try {
   process.exit(1);
 }
 
-const requiredInputs = ['github_token', ...(enabledChecks.has('backport') ? ['gitea_fork'] : [])];
-const missingInputs = requiredInputs.filter((name) => !process.env[`INPUT_${name.toUpperCase()}`]);
-if (missingInputs.length > 0) {
-  console.error(`Missing required inputs: ${missingInputs.join(', ')}`);
+if (!process.env.INPUT_GITHUB_TOKEN) {
+  console.error('Missing required input: github_token');
   process.exit(1);
 }
 
@@ -68,6 +66,7 @@ async function handlePullRequest(action: string, pr: typeof payload.pull_request
       await runCheck('pr_actions', () => executePrAction(labelName, pr));
     }
     if (labelName?.startsWith('backport/v') && pr.base.ref === 'main') {
+      if (action === 'labeled' && pr.merged) await runCheck('backport', () => createBackports(pr));
       await runCheck('backport_conflict_free', () => setBackportConflictFreeLabels([pr]));
     }
     return;

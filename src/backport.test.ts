@@ -14,7 +14,6 @@ test('createBackports() with a PR checks only its labeled versions without searc
     'GET /repos/go-gitea/gitea/milestones',
     'HEAD /repos/go-gitea/gitea/branches/release/v28',
     'GET /search/issues is:pr repo:go-gitea/gitea base:release/v28 1 in:title',
-    'GET /repos/go-gitea/gitea/milestones',
   ]);
 });
 

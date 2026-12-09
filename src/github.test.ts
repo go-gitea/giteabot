@@ -9,12 +9,14 @@ import {
   needsUpdate,
 } from './github.ts';
 
-test('fetchGiteaFork() defaults to the token user\'s fork', async () => {
-  vi.stubEnv('INPUT_GITEA_FORK', '');
+test('fetchGiteaFork() prefers the input over the token user\'s fork', async () => {
   onTestFinished(() => {
     vi.unstubAllEnvs();
   });
   vi.stubGlobal('fetch', () => Promise.resolve(Response.json({login: 'GiteaBot'})));
+  vi.stubEnv('INPUT_GITEA_FORK', 'owner/fork');
+  expect(await fetchGiteaFork()).toBe('owner/fork');
+  vi.stubEnv('INPUT_GITEA_FORK', '');
   expect(await fetchGiteaFork()).toBe('GiteaBot/gitea');
 });
 

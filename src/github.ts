@@ -135,13 +135,14 @@ async function fetchList<T>(path: string) {
   return all;
 }
 
+let currentUser: User | undefined;
+
 // return the current user
 export async function fetchCurrentUser() {
-  const {json} = await fetchJSON<User>(`${GITHUB_API}/user`, 'GitHub current user');
-  return json;
+  currentUser ??= (await fetchJSON<User>(`${GITHUB_API}/user`, 'GitHub current user')).json;
+  return currentUser;
 }
 
-// defaults to the token user's fork, assuming it kept the target repo's name
 export async function fetchGiteaFork() {
   return process.env.INPUT_GITEA_FORK || `${(await fetchCurrentUser()).login}/${TARGET_REPO.split('/')[1]}`;
 }

@@ -43,16 +43,11 @@ export async function deleteBackportBranch(pr: {head: {ref: string; repo: {full_
   }
 }
 
-function needsBackport(pr: {labels: {name: string}[]}, majorMinorVersion: string) {
-  const labels = new Set(pr.labels.map((label) => label.name));
-  return labels.has(`backport/v${majorMinorVersion}`) && backportSkipLabels.every((label) => !labels.has(label));
-}
-
-let gitRepoCloned = false; // cloned on first use, most runs have nothing to cherry-pick
-
 // a merged PR skips the search, which lags behind fresh labels
 export async function createBackports(pr?: {number: number; labels: {name: string}[]}) {
-  const versions = (await fetchGiteaVersions()).filter((version) => !pr || needsBackport(pr, version.majorMinorVersion));
+  const labels = new Set(pr?.labels.map((label) => label.name));
+  if (backportSkipLabels.some((label) => labels.has(label))) return;
+  const versions = (await fetchGiteaVersions()).filter((version) => !pr || labels.has(`backport/v${version.majorMinorVersion}`));
   // skip the in-development next-minor milestone (no release branch yet)
   const hasBranch = await Promise.all(versions.map((v) => branchExists(`release/v${v.majorMinorVersion}`)));
   for (const [index, giteaVersion] of versions.entries()) {
@@ -71,11 +66,8 @@ async function parseCandidate(candidate: {number: number}, giteaVersion: GiteaVe
     return;
   }
   const originalPr = await fetchPr(candidate.number);
-  if (!gitRepoCloned) {
-    const user = await fetchCurrentUser();
-    await initializeGitRepo(await fetchGiteaFork(), user.login, user.email);
-    gitRepoCloned = true;
-  }
+  const user = await fetchCurrentUser();
+  await initializeGitRepo(await fetchGiteaFork(), user.login, user.email); // cloned on first use, most runs have nothing to cherry-pick
   console.info(`Cherry-picking #${originalPr.number}`);
   const success = await cherryPickPr(originalPr.merge_commit_sha!, originalPr.number, giteaVersion.majorMinorVersion);
 

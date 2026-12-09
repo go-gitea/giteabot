@@ -17,7 +17,8 @@ merged commit into the release branch `release/v{gitea_version}`, where
 `{gitea_version}` is `major.minor` for 1.x (`1.27`) and `major` for later
 versions (`28`). If the cherry-pick is successful, it will push the branch to
 the remote and create a pull request with the labels from the original pull
-request.
+request. This runs on pushes to `main`, and for a single merged pull request
+when it gets a `backport/v*` label.
 
 Once a backport pull request is merged, the `backport_branches` check deletes
 its branch from the bot's fork. GitHub only does this automatically when the

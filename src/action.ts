@@ -68,6 +68,7 @@ async function handlePullRequest(action: string, pr: typeof payload.pull_request
       await runCheck('pr_actions', () => executePrAction(labelName, pr));
     }
     if (labelName?.startsWith('backport/v') && pr.base.ref === 'main') {
+      if (action === 'labeled' && pr.merged) await runCheck('backport', () => createBackports(pr));
       await runCheck('backport_conflict_free', () => setBackportConflictFreeLabels([pr]));
     }
     return;

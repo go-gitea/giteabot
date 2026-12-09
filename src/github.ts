@@ -141,10 +141,13 @@ export async function fetchCurrentUser() {
   return json;
 }
 
+export const backportSkipLabels = ['backport/done', 'backport/manual'];
+
 // returns a list of PRs that are merged and have the backport label for the current Gitea version
 export function fetchCandidates(giteaMajorMinorVersion: string) {
+  const skipQuery = backportSkipLabels.map((label) => `-label:${label}`).join(' ');
   return fetchSearchResults<Issue>(
-    `is:pr is:merged base:main label:backport/v${giteaMajorMinorVersion} -label:backport/done -label:backport/manual repo:${TARGET_REPO}`,
+    `is:pr is:merged base:main label:backport/v${giteaMajorMinorVersion} ${skipQuery} repo:${TARGET_REPO}`,
   );
 }
 

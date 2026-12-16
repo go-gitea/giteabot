@@ -43,5 +43,4 @@ jobs:
         uses: giteabot/gitea-backporter@v1
         with:
           github_token: ${{ secrets.BACKPORTER_GITHUB_TOKEN }}
-          gitea_fork: ${{ secrets.BACKPORTER_GITEA_FORK }}
           checks: ${{ github.event.inputs.checks || 'all' }}

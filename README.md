@@ -12,12 +12,14 @@ API.
 
 The script will look for pull requests that have the label
 `backport/v{gitea_version}` but do not have the label `backport/done`. It will
-clone your fork of gitea. It will then attempt to cherry-pick the pull request
+clone the token user's fork of gitea, or the fork set in the `gitea_fork` input.
+It will then attempt to cherry-pick the pull request
 merged commit into the release branch `release/v{gitea_version}`, where
 `{gitea_version}` is `major.minor` for 1.x (`1.27`) and `major` for later
 versions (`28`). If the cherry-pick is successful, it will push the branch to
 the remote and create a pull request with the labels from the original pull
-request.
+request. This runs on pushes to `main`, and for a single merged pull request
+when it gets a `backport/v*` label.
 
 Once a backport pull request is merged, the `backport_branches` check deletes
 its branch from the bot's fork. GitHub only does this automatically when the
@@ -98,12 +100,8 @@ remind the TOC to review the PR.
 
 1. Create a GitHub personal access token with access to `go-gitea/gitea` and
    your fork.
-2. Store the following secrets in the target repository:
-
-   ```
-   BACKPORTER_GITHUB_TOKEN= # GitHub personal access token
-   BACKPORTER_GITEA_FORK= # Fork of go-gitea/gitea (e.g. yardenshoham/gitea), only needed for the backport check
-   ```
+2. Store the token as the `BACKPORTER_GITHUB_TOKEN` secret in the target
+   repository.
 
 3. Add a workflow that invokes this action. A minimal example:
 
@@ -139,7 +137,6 @@ remind the TOC to review the PR.
          - uses: giteabot/gitea-backporter@v1
            with:
              github_token: ${{ secrets.BACKPORTER_GITHUB_TOKEN }}
-             gitea_fork: ${{ secrets.BACKPORTER_GITEA_FORK }}
              checks: all
    ```
 
@@ -189,7 +186,6 @@ For example, to run only label cleanup and milestone maintenance:
 - uses: giteabot/gitea-backporter@v1
   with:
     github_token: ${{ secrets.BACKPORTER_GITHUB_TOKEN }}
-    gitea_fork: ${{ secrets.BACKPORTER_GITEA_FORK }}
     checks: labels,milestones
 ```
 

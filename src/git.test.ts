@@ -53,6 +53,6 @@ test('initializeGitRepo() authenticates through a credential helper instead of t
   vi.stubEnv('GIT_CONFIG_COUNT', '1');
   vi.stubEnv('GIT_CONFIG_KEY_0', `url.http://127.0.0.1:${(server.address() as AddressInfo).port}/.insteadOf`);
   vi.stubEnv('GIT_CONFIG_VALUE_0', 'https://github.com/');
-  await expect(initializeGitRepo('GiteaBot', null)).rejects.toThrow();
+  await expect(initializeGitRepo('GiteaBot/gitea', 'GiteaBot', null)).rejects.toThrow();
   expect(authorizations).toContain(`Basic ${btoa('x-access-token:secret')}`);
 });

@@ -4,16 +4,17 @@ import {
   addComment,
   addLabels,
   backportPrExists,
+  backportSkipLabels,
   branchExists,
   createBackportPr,
   deleteBranch,
   fetchCandidates,
   fetchCurrentUser,
+  fetchGiteaFork,
   fetchPr,
   fetchTargeting,
   removeLabel,
 } from './github.ts';
-import type {Issue} from './types.ts';
 
 const backportConflictFreeLabel = 'backport/conflict-free';
 
@@ -42,28 +43,31 @@ export async function deleteBackportBranch(pr: {head: {ref: string; repo: {full_
   }
 }
 
-export async function createBackports() {
-  const user = await fetchCurrentUser();
-  await initializeGitRepo(user.login, user.email);
-  const versions = await fetchGiteaVersions();
+// a merged PR skips the search, which lags behind fresh labels
+export async function createBackports(pr?: {number: number; labels: {name: string}[]}) {
+  const labels = new Set(pr?.labels.map((label) => label.name));
+  if (backportSkipLabels.some((label) => labels.has(label))) return;
+  const versions = (await fetchGiteaVersions()).filter((version) => !pr || labels.has(`backport/v${version.majorMinorVersion}`));
   // skip the in-development next-minor milestone (no release branch yet)
   const hasBranch = await Promise.all(versions.map((v) => branchExists(`release/v${v.majorMinorVersion}`)));
   for (const [index, giteaVersion] of versions.entries()) {
     if (!hasBranch[index]) continue;
-    const candidates = await fetchCandidates(giteaVersion.majorMinorVersion);
-    for (const candidate of candidates.items) {
+    const candidates = pr ? [pr] : (await fetchCandidates(giteaVersion.majorMinorVersion)).items;
+    for (const candidate of candidates) {
       console.info(`Parsing #${candidate.number}`);
       await parseCandidate(candidate, giteaVersion);
     }
   }
 }
 
-async function parseCandidate(candidate: Issue, giteaVersion: GiteaVersion) {
+async function parseCandidate(candidate: {number: number}, giteaVersion: GiteaVersion) {
   if (await backportPrExists(candidate, giteaVersion.majorMinorVersion)) {
     console.info(`Backport PR already exists for #${candidate.number}`);
     return;
   }
   const originalPr = await fetchPr(candidate.number);
+  const user = await fetchCurrentUser();
+  await initializeGitRepo(await fetchGiteaFork(), user.login, user.email); // cloned on first use, most runs have nothing to cherry-pick
   console.info(`Cherry-picking #${originalPr.number}`);
   const success = await cherryPickPr(originalPr.merge_commit_sha!, originalPr.number, giteaVersion.majorMinorVersion);
 
